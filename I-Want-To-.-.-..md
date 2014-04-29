@@ -21,4 +21,4 @@ The variable defined in the first line is used in the function provided on the s
     <define name="trap_length" value="3.35e-3"/>
     <define name="r_length" value="{[trap_length] / sqrt(2.)}"/>
 ```
-Any function that can be evaluated in ROOT's [TFormula](http://root.cern.ch/root/html534/TFormula.html) class can be understood by Kassiopeia's function evaluation.
+Any function that can be evaluated in ROOT's [TFormula](http://root.cern.ch/root/html/TFormula.html) class can be understood by Kassiopeia's function evaluation.
