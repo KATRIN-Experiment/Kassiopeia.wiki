@@ -1,5 +1,4 @@
 ### [[Home]]
 ### [[Getting and Installing]]
 ### [[Quick-Start Guide]]
-### [[I Want To . . .]]
 ### [[User's Guide]]
