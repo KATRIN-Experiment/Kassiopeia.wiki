@@ -24,4 +24,4 @@
 
 #### Global Simulation
 
-#### Visualization
+### Visualization
