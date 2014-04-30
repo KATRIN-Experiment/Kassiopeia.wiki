@@ -7,7 +7,7 @@ The quadrupole trap consists of endcap and ring electrodes that combine to produ
 The physical setup of the simulation is described in `QuadrupoleTrapBasicGeometry.xml`, and the simulation is configured in `QuadrupoleTrapSimulation.xml`.
 
 ### Geometry
-We will first proceed step-by-step through the configuration of the geometry.
+We will first proceed step-by-step through the configuration of the geometry.  The general process of defining a geometry is to first describe the necessary shapes, and then place them in the desired arrangement.
 
 ```xml
 <geometry>
@@ -56,4 +56,53 @@ The ring electrode object is defined in a similar way to the endcap electrode:
     </tag>
 ```
 
+Next we define the cylinder of the solenoid magnet:
+```xml
+    <tag name="magnet_tag" name="solenoid_tag">
+        <cylinder_tube_space name="solenoid_space" z1="-50.e-3" z2="50.e-3" r1="8.000e-3" r2="9.000e-3" radial_mesh_count="30"/>
+    </tag>
+```
+
+```xml
+    <tag name="cell_tag">
+        <cylinder_space name="cell_space" z1="-1.5e-3" z2="1.5e-3" r="4.5e-3"/>
+    </tag>
+```
+
+```xml
+    <tag name="start_tag">
+        <disk_surface name="start_surface" r="4.4e-3" z="-2.5e-3"/>
+    </tag>
+```
+```xml
+    <tag name="target_tag">
+        <disk_surface name="target_surface" r="4.4e-3" z="0."/>
+    </tag>
+```
+```xml
+    <tag name="stop_tag">
+        <disk_surface name="stop_surface" r="4.4e-3" z="2.49e-3"/>
+    </tag>
+```
+```xml
+    <space name="cell_assembly" node="cell_space">
+        <surface name="target" node="target_surface"/>
+    </space>
+```
+```xml
+    <space name="quadrupole_trap_assembly">  
+        <surface name="top_endcap_electrode" node="endcap_electrode_surface"/>
+        <surface name="bottom_endcap_electrode" node="endcap_electrode_surface">
+                <transformation rotation_euler="0. 180. 0."/>
+        </surface>
+        <surface name="ring_electrode" node="ring_electrode_surface"/>
+        <space name="solenoid" node="solenoid_space"/>
+        <space name="cell" tree="cell_assembly"/>
+        <surface name="start" node="start_surface"/>
+        <surface name="stop" node="stop_surface"/>
+    </space>
+```
+```xml
+</geometry>
+```
 ### Simulation
