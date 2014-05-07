@@ -4,9 +4,9 @@ The operation of Kassiopeia is specified using configuration files written in XM
 
 The quadrupole trap consists of endcap and ring electrodes that combine to produce a quadrupole-shaped electric field, plus a large solenoidal magnet that produces a uniform axial magnetic field.  We will simulate a number of trapped electrons traveling within the trap.  We will use the visualization tools available with Kassiopeia to look at the physical setup, and to see the results of the simulation.
 
-The physical setup of the simulation is described in `QuadrupoleTrapBasicGeometry.xml`, and the simulation is configured in `QuadrupoleTrapSimulation.xml`.
+The configuration for the quadrupole trap example is divided into three configuration files for organizational convenience: the physical setup of the simulation is described in `QuadrupoleTrapBasicGeometry.xml`, appearance and electromagnetic properties are added to the geometric elements in `QuadrupoleTrapExtendedGeometry.xml`, and the simulation is configured in `QuadrupoleTrapSimulation.xml`.
 
-### Geometry
+### Basic Geometry
 We will first proceed step-by-step through the configuration of the geometry.  The general process of defining a geometry is to first describe the necessary shapes, and then place them in the desired arrangement.
 
 ```xml
