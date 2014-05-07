@@ -6,6 +6,6 @@ The quadrupole trap consists of endcap and ring electrodes that combine to produ
 
 The configuration for the quadrupole trap example is divided into three configuration files for organizational convenience: the physical setup of the simulation is described in `QuadrupoleTrapBasicGeometry.xml`, appearance and electromagnetic properties are added to the geometric elements in `QuadrupoleTrapExtendedGeometry.xml`, and the simulation is configured in `QuadrupoleTrapSimulation.xml`.
 
-* ###[[Basic Geometry]]
-* ###[[Extended Geometry]]
-* ###[[Simulation]]
+* [[Basic Geometry]]
+* [[Extended Geometry]]
+* [[Simulation]]
