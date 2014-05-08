@@ -47,39 +47,44 @@ The ring electrode object is defined in a similar way to the endcap electrode:
     </tag>
 ```
 
-Next we define the cylinder of the solenoid magnet:
+Next we define the cylindrical tube of the solenoid magnet:
 ```xml
     <tag name="magnet_tag" name="solenoid_tag">
         <cylinder_tube_space name="solenoid_space" z1="-50.e-3" z2="50.e-3" r1="8.000e-3" r2="9.000e-3" radial_mesh_count="30"/>
     </tag>
 ```
+The tube is defined by the z positions of the two ends, and the inner and outer radii.  The radial mesh count specifies how finely the cylinder will be meshed around the cylinder's axis of symmetry.  Two tags have been applied, so that we can refer specifically to the solenoid by `solenoid_tag`, and so that the solenoid could be grouped with other magnets if there were any in the simulation.
 
+We'll define a cylindrical space that will be used as a virtual volume representing the "cell" in which the electrons will be trapped:
 ```xml
     <tag name="cell_tag">
         <cylinder_space name="cell_space" z1="-1.5e-3" z2="1.5e-3" r="4.5e-3"/>
     </tag>
 ```
 
+Next we create three virtual surfaces, all of which are disks.  The `start_surface` will be used to generate the electrons; the `stop_surface` will be used to stop the electrons after one pass through the trap (so that they don't continue indefinitely); the `target_surface` could be used to add interesting effects to the simulation such as energy loss or scattering, but in this simple example will not be used.
 ```xml
     <tag name="start_tag">
         <disk_surface name="start_surface" r="4.4e-3" z="-2.5e-3"/>
     </tag>
-```
-```xml
+
     <tag name="target_tag">
         <disk_surface name="target_surface" r="4.4e-3" z="0."/>
     </tag>
-```
-```xml
+
     <tag name="stop_tag">
         <disk_surface name="stop_surface" r="4.4e-3" z="2.49e-3"/>
     </tag>
 ```
+
+The `target_surface` is inside the cell, so we place it appropriately in the tree structure of the geometry.  We create a new space called `cell_assembly` that starts with the `cell_space` created earlier.  To that we add a surface called `target`, which uses the `target_surface` created earlier.
 ```xml
     <space name="cell_assembly" node="cell_space">
         <surface name="target" node="target_surface"/>
     </space>
 ```
+
+Finally, we want to put all of our geometry elements into a single space, `quadrupole_trap_assembly`:
 ```xml
     <space name="quadrupole_trap_assembly">  
         <surface name="top_endcap_electrode" node="endcap_electrode_surface"/>
