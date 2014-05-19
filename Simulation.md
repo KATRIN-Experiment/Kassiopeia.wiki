@@ -1,3 +1,13 @@
+At this point, we have almost-completely setup the geometry, including defining the different shapes that will be used, and placing them with respect to one another in the arrangement that we need, as well as adding "extended" information to those geometry elements, such as colors for visualization and boundary conditions and meshing details for the electromagnetic simulations.
+
+Now we'll complete the geometry, and define everything that we need to simulate, and how it gets put together.
+
+### The "Boring" Stuff
+
+The config file, `QuadrupoleTrapSimulation.xml`, begins with some administrative details:
+* defining directories for log files to be output to, and to look in for included configuration files,
+* setting the verbosity of the terminal and log output from different parts of Kassiopeia.
+
 ```xml
 <define name="log_path" value="/Users/nsoblath/My_Documents/KATRIN/MC/Kasper/install/log/Kassiopeia/QuadrupoleTrap"/>
 <define name="config_path" value="/Users/nsoblath/My_Documents/KATRIN/MC/Kasper/install/config/Kassiopeia/QuadrupoleTrap"/>
@@ -27,6 +37,12 @@
 </messages>
 ```
 
+For the verbosity settings, you can independently set the verbosity that you see in the terminal and the verbosity that is put into log files.  Furthermore, you can do that for each different part of Kassiopeia.  That way, for example, if you want a lot of detail on what's happening in the navigation routines, you can increase the verbosity from only that part of Kassiopeia, without being flooded with messages from everything else.
+
+
+### Final Geometry Setup
+
+Next we take the final step in setting up the geometry.  We include the `QuadrupoleTrapExtendedGeometry.xml` file (which itself includes `QuadrupoleTrapSimpleGeometry.xml`), define the space that will make up the "world" of the simulation, and place the entire trap assembly inside that world space.
 ```xml
 <include path="[config_path]" base="QuadrupoleTrapExtendedGeometry.xml"/>
 
@@ -45,10 +61,20 @@
 </geometry>
 ```
 
+### Start Defining your Simulation!
+
+And then, we begin to tell Kassiopeia exactly what we want to simulate with the `kassiopeia` tag:
 ```xml
 <kassiopeia>
 ```
 
+### Magnetic and Electric Fields
+
+First we want to setup the solvers for the electric and magnetic fields.
+
+#### Magnetic Fields
+
+We need a field solver for the solenoid magnet.  We tell it about all of the spaces that have been tagged with `magnet_tag` in the geometry configuration.  The results of the field calculations will be cached in the file `QuadrupoleTrapMagnets.kbd`.
 ```xml
     <electromagnet_field_solver
         name="kemfield_b"
@@ -72,7 +98,11 @@
         />
     </electromagnet_field_solver>
 ```
-   
+Inside of the `electromagnet_field_solver` tags we specify the particular type of field solver that we want to use.  In this case, the `zonal_harmonic_field_solver`.
+
+#### Electric Fields
+
+For the electric fields, we use the `electrostatic_field_solver` tag, again specifying the set of geometry objects tagged with `electrode_tag`, and caching the results of the charge density and field calculations in `QuadupoleTrapElectrodes.kbd`.
 ```xml 
     <electrostatic_field_solver
         name="kemfield_e"
@@ -103,14 +133,30 @@
         />
     </electrostatic_field_solver>
 ```
+We set up two solvers, the `robin_hood_bem_solver` for calculating charge densities, and the `zonal_harmonic_field_solver` for calculating field values.  
 
+
+### A Particle is Born: Generators
+
+We need to tell Kassiopeia about how to generate the electrons that will be tracked.  When generating a particle, there are four important initial parameters:
+* Energy -- what is the initial energy of the electron?
+* Position -- what is the initial position of the electron?
+* Direction -- in what direction is the electron traveling?
+* Time -- how is the production of electrons distributed in time during the simulation?
+
+In this case, we'll use a "composite" generator, which takes separate components that will determine the energy, position, direction, and time parameters.  For each component, there are different ways that you can choose the parameter, and several examples are used here:
+
+For energy, we choose a fixed value.  Every electron generated will have the same energy.
 ```xml
     <ksgen_value_fix name="val_energy_fix" value="10."/>
     <ksgen_composite_energy
         name="gen_composite_energy"
         energy_value="val_energy_fix"
     />
+```
 
+For position, we choose to randomly distribute the electrons in the cylindrical volume within the `world/quadupole_trap` (defined above).  We specify start and stop values for the radial and azimuthal angle coordinates, and fix the axial coordinate.
+```xml
     <ksgen_value_set name="val_r_set" value_start="2.e-4" value_stop="1.e-3" value_count="3"/>
     <ksgen_value_set name="val_phi_set" value_start="30" value_stop="360" value_count="12"/>
     <ksgen_value_fix name="val_z_fix" value="-2.5e-3"/>
@@ -121,7 +167,10 @@
         phi_value="val_phi_set"
         z_value="val_z_fix"
     />
+```
 
+For the direction, we fix both the polar (theta) angle and the azimuthal (phi) angle:
+```xml
     <ksgen_value_fix name="val_theta_fix" value="90."/>
     <ksgen_value_fix name="val_phi_fix" value="0."/>
     <ksgen_composite_direction
@@ -130,13 +179,19 @@
         theta_value="val_theta_fix"
         phi_value="val_phi_fix"
     />
+```
 
+All electrons will be generated with the same start times.
+```xml
     <ksgen_value_fix name="val_time_fix" value="0."/>
     <ksgen_composite_time
         name="gen_composite_time"
         time_value="val_time_fix"
     />
+```
 
+Finally, we put the components of the composite generator together:
+```xml
     <ksgen_composite_generator
         name="gen_composite_generator"
         energy="gen_composite_energy"
@@ -144,8 +199,11 @@
         direction="gen_composite_direction"
         time="gen_composite_time"
     />
+```
 
-	<!-- trajectories-->
+### Particle Tracking: Trajectories, Navigators, and Interactions
+#### Trajectories
+
 ```xml
     <kstraj_trajectory_exact name="trajectory_exact"/>
     <kstraj_interpolator_fast name="interpolator_fast"/>
@@ -154,76 +212,57 @@
     <kstraj_control_cyclotron name="control_cyclotron_1_16" fraction="{1. / 16.}"/>
     <kstraj_control_cyclotron name="control_cyclotron_1_64" fraction="{1. / 64.}"/>
 ```
-	<!-- space interactions -->
+
+### Navigators
+
+```xml
+    <ksnav_space name="nav_space" time_tolerance="1.e-6" length_tolerance="1.e-6"/>
+    <ksnav_surface name="nav_surface"/>
+```
+
+#### "Space" Interactions
+
 ```xml   
     <ksint_density_constant name="int_density_constant" temperature="300." pressure="3.e0"/>    
     <ksint_calculator_constant name="int_calculator_constant" cross_section="1.e-18"/>
     <ksint_scattering name="int_scattering" density="int_density_constant" calculator="int_calculator_constant"/>
 ```
 
-    <!-- space navigators -->
-```xml
-    <ksnav_space name="nav_space" time_tolerance="1.e-6" length_tolerance="1.e-6"/>
-    <ksnav_surface name="nav_surface"/>
-```
+#### "Surface" Interactions
 
-    <!-- surface interactions -->
 ```xml
     <ksint_surface_specular name="int_surface_specular" probability=".01" reflection_loss="0." transmission_loss="0."/>
     <ksint_surface_diffuse name="int_surface_diffuse" probability=".01" reflection_loss="0." transmission_loss="0."/>
 ```
-    <!-- terminators -->
+
+### How to Kill a Particle: Terminators
+
 ```xml
     <ksterm_death name="term_death"/>
     <ksterm_max_steps name="term_max_steps" steps="16000000"/>
     <ksterm_max_z name="term_max_z" z="1.e-5"/>
     <ksterm_min_energy name="term_min_energy" energy="2."/>
 ```
-    <!-- writers -->
-```xml
-    <!--
-    <kswrite_root
-        name="write_root"
-        base="QuadrupoleTrapSimulation.root"
-    />
-    -->
 
+### Getting your Data out: Writers and Output
+#### Writers
+```xml
     <kswrite_vtk
         name="write_vtk"
         base="QuadrupoleTrapSimulation.vtp"
     />
 ```
 
-    <!-- output -->
+#### Output
 ```xml
     <ks_output name="step_final_particle" field="final_particle" object="step"/>
     <ks_output name="position" field="position" object="step_final_particle"/>
     <ks_output name="electric_potential" field="electric_potential" object="step_final_particle"/>
-
-    <!--
-    <ks_group name="output_step_world_group">
-        <ks_output name="step_id" field="step_id" object="step"/>
-        <ks_output name="continuous_time" field="continuous_time" object="step"/>
-        <ks_output name="continuous_length" field="continuous_length" object="step"/>
-        <ks_output name="time" field="time" object="step_final_particle"/>
-        <ks_output name="position" field="position" object="step_final_particle"/>
-        <ks_output name="momentum" field="momentum" object="step_final_particle"/>
-        <ks_output name="magnetic_field" field="magnetic_field" object="step_final_particle"/>
-        <ks_output name="electric_field" field="electric_field" object="step_final_particle"/>
-        <ks_output name="electric_potential" field="electric_potential" object="step_final_particle"/>
-        <ks_output name="kinetic_energy" field="kinetic_energy_ev" object="step_final_particle"/>
-    </ks_group>
-
-    <ks_group name="output_step_cell_group">
-        <ks_output name="polar_angle_to_z" field="polar_angle_to_z" object="step_final_particle"/>
-        <ks_output name="polar_angle_to_b" field="polar_angle_to_b" object="step_final_particle"/>
-        <ks_output name="guiding_center_position" field="guiding_center_position" object="step_final_particle"/>
-        <ks_output name="orbital_magnetic_moment" field="orbital_magnetic_moment" object="step_final_particle"/>
-    </ks_group>
-    -->
 ```
 
-    <!-- regions -->
+### What Happens, and Where?
+One of the unique capabilities of Kassiopeia is the facility for seamlessly adding and removing the components, or "commands" that make up the simulation depending on where a particle is located.
+
 ```xml
     <ks_group name="command_world_group">
         <ks_command parent="root_generator" field="set_generator" child="gen_composite_generator"/>
@@ -252,27 +291,19 @@
     </ks_group>
     <space name="nav_cell" spaces="world/quadrupole_trap/cell" object="command_cell_group"/>
 
-    <!--
-    <ks_group name="command_cell_top_group">
-        <ks_command parent="root_terminator" field="add_terminator" child="term_death"/>
-    </ks_group>
-    <surface name="nav_cell_top" surfaces="world/quadrupole_trap/cell/top" object="command_cell_top_group"/>
-    -->
-
-    <!--
-    <ks_group name="command_cell_bottom_group">
-        <ks_command parent="root_terminator" field="add_terminator" child="term_death"/>
-    </ks_group>
-    <surface name="nav_cell_bottom" surfaces="world/quadrupole_trap/cell/bottom" object="command_cell_bottom_group"/>
-    -->
-
     <ks_group name="command_stop_group">
         <ks_command parent="root_terminator" field="add_terminator" child="term_death"/>
     </ks_group>
     <surface name="nav_stop" surfaces="world/quadrupole_trap/stop" object="command_stop_group"/>
 ```
 
-    <!-- simulation -->
+### Finally Running the Simulation!
+There are a few more important details left to specify:
+* Random number `seed` -- be careful with this, especially if you're combining the results of multiple simulations!
+* The `run` number is an identifier you can choose.
+* You should tell the simulation how many `events` to generate --- note that this is the number of "physics" events that are started, not necessarily the number of electrons that end up in your detector (if you had one in your simulation).
+* The geometry `space` in which the simulation will take place.
+
 ```xml
     <simulation
         seed="51385"
@@ -283,6 +314,9 @@
 
 </kassiopeia>
 ```
+And that's it! We close the specification of the simulation with the close-`kassiopeia` tag.
+
+### Visualization Window
 
 ```xml
 <vtk_window 
