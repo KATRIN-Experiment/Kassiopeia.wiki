@@ -2,11 +2,13 @@ At this point, we have almost-completely setup the geometry, including defining 
 
 Now we'll complete the geometry, and define everything that we need to simulate, and how it gets put together.
 
-### The "Boring" Stuff
+### Some Initial Details
 
 The config file, `QuadrupoleTrapSimulation.xml`, begins with some administrative details:
 * defining directories for log files to be output to, and to look in for included configuration files,
 * setting the verbosity of the terminal and log output from different parts of Kassiopeia.
+
+The `config_path` value is particularly important if you are including other configuration files (as is done in this example). You must specify the directory in which they are found.
 
 ```xml
 <define name="log_path" value="/Users/nsoblath/My_Documents/KATRIN/MC/Kasper/install/log/Kassiopeia/QuadrupoleTrap"/>
@@ -202,6 +204,8 @@ Finally, we put the components of the composite generator together:
 ```
 
 ### Particle Tracking: Trajectories, Navigators, and Interactions
+There are several components to tracking particles: calculating the particle trajectory, navigating amongst the geometry objects, and dealing with interactions in volumes and on surfaces.  In these sections we'll define the tools that will be applied to particular regions in the simulation below in the configuration file.
+
 #### Trajectories
 
 ```xml
@@ -214,14 +218,14 @@ Finally, we put the components of the composite generator together:
 ```
 
 ### Navigators
-
+We need navigators for both spaces and surfaces.
 ```xml
     <ksnav_space name="nav_space" time_tolerance="1.e-6" length_tolerance="1.e-6"/>
     <ksnav_surface name="nav_surface"/>
 ```
 
 #### "Space" Interactions
-
+Some interactions take place within volumes.  In this case, the relevant interaction is scattering off of a gas with a constant density and cross section.
 ```xml   
     <ksint_density_constant name="int_density_constant" temperature="300." pressure="3.e0"/>    
     <ksint_calculator_constant name="int_calculator_constant" cross_section="1.e-18"/>
@@ -229,14 +233,16 @@ Finally, we put the components of the composite generator together:
 ```
 
 #### "Surface" Interactions
-
+Surface interactions occur when the track of a particle passes through a surface.
 ```xml
     <ksint_surface_specular name="int_surface_specular" probability=".01" reflection_loss="0." transmission_loss="0."/>
     <ksint_surface_diffuse name="int_surface_diffuse" probability=".01" reflection_loss="0." transmission_loss="0."/>
 ```
 
 ### How to Kill a Particle: Terminators
+The end of a particle's life is dealt with in the simulation by terminators.  The terminators active at any given point of the simulation determine the conditions that might stop a particle.
 
+In this case we define an arbitrary terminator simply called `ksterm_death`, a terminator that acts based on the maximum number of steps a particle can take, a terminator that stops a particle if it gets too far in the `z` direction, and a terminator that stops a particle if its energy drops below a particular threshold.
 ```xml
     <ksterm_death name="term_death"/>
     <ksterm_max_steps name="term_max_steps" steps="16000000"/>
@@ -246,18 +252,40 @@ Finally, we put the components of the composite generator together:
 
 ### Getting your Data out: Writers and Output
 #### Writers
+We define which writers we want to have available. Writers are responsible for taking data from the simulation and writing it to a file.  In this case we want to output a ROOT file that will contain a TTree.  Another useful writer that is available is `kswrite_vtk`, which writes VTP files that are viewable in ParaView.
 ```xml
-    <kswrite_vtk
-        name="write_vtk"
-        base="QuadrupoleTrapSimulation.vtp"
+    <kswrite_root
+        name="write_root"
+        base="QuadrupoleTrapSimulation.root"
     />
 ```
 
 #### Output
+The output tags define what values from the simulation are put in the output file(s).  The `object` attribute specifies which simulations objects the data comes from, and the `field` attribute specifies the value that is taken.  The `name` attribute determines what the value will be called in the output file (e.g. in a ROOT file, the name of the TLeaf in the output TTree).
 ```xml
     <ks_output name="step_final_particle" field="final_particle" object="step"/>
     <ks_output name="position" field="position" object="step_final_particle"/>
     <ks_output name="electric_potential" field="electric_potential" object="step_final_particle"/>
+
+    <ks_group name="output_step_world_group">
+        <ks_output name="step_id" field="step_id" object="step"/>
+        <ks_output name="continuous_time" field="continuous_time" object="step"/>
+        <ks_output name="continuous_length" field="continuous_length" object="step"/>
+        <ks_output name="time" field="time" object="step_final_particle"/>
+        <ks_output name="position" field="position" object="step_final_particle"/>
+        <ks_output name="momentum" field="momentum" object="step_final_particle"/>
+        <ks_output name="magnetic_field" field="magnetic_field" object="step_final_particle"/>
+        <ks_output name="electric_field" field="electric_field" object="step_final_particle"/>
+        <ks_output name="electric_potential" field="electric_potential" object="step_final_particle"/>
+        <ks_output name="kinetic_energy" field="kinetic_energy_ev" object="step_final_particle"/>
+    </ks_group>
+
+    <ks_group name="output_step_cell_group">
+        <ks_output name="polar_angle_to_z" field="polar_angle_to_z" object="step_final_particle"/>
+        <ks_output name="polar_angle_to_b" field="polar_angle_to_b" object="step_final_particle"/>
+        <ks_output name="guiding_center_position" field="guiding_center_position" object="step_final_particle"/>
+        <ks_output name="orbital_magnetic_moment" field="orbital_magnetic_moment" object="step_final_particle"/>
+    </ks_group>
 ```
 
 ### What Happens, and Where?
@@ -317,6 +345,7 @@ There are a few more important details left to specify:
 And that's it! We close the specification of the simulation with the close-`kassiopeia` tag.
 
 ### Visualization Window
+By adding the `vtk_window` tag we enable a VTK window that will open when the simulation is complete.  We add the `vtk_geometry_painter` and the `vtk_track_painter` to draw the geometry and tracks, respectively.
 
 ```xml
 <vtk_window 
